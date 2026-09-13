@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge"></meta>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"></meta>
+    <meta name="description" content="Exploring the Arm architecture in part 2 of the JIT compilation series"></meta>
+    <meta property="og:title" content="JIT compiler from scratch – 2/3"></meta>
+    <meta property="twitter:title" content="JIT compiler from scratch – 2/3"></meta>
+    <meta property="twitter:description" content="Exploring the Arm architecture in part 2 of the JIT compilation series"></meta>
+
+     
+    <meta property="og:image" content></meta>
+		<meta name="twitter:image" content>
+    
+
+    <meta property="og:site_name" content="InJuly"></meta>
+
+		<link rel="preconnect" href="https://rsms.me/">
+		<link rel="stylesheet" href="https://rsms.me/inter/inter.css">
+
+    <link rel="stylesheet" href="/assets/css/common.css">
+    <link rel="stylesheet" href="/assets/css/post.css">
+    <link rel="stylesheet" href="/assets/css/theme.css">
+    
+
+    <script data-goatcounter="https://injuly.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+
+
+    <title>JIT compiler from scratch – 2/3</title>
+  </head>
+
+  <body>
+    <div class="main">
+      <div class="nav-container">
+        <nav>
+          <a href="/" class="nav-link">index</a>
+          <a href="/about/" class="nav-link">about</a>
+          <a href="/blog/" class="nav-link active-nav-link">blog</a>
+          <a href="/work/" class="nav-link">work</a>
+          <a href="/now/" class="nav-link">now</a>
+        </nav>
+      </div>
+
+      <div class="leader">
+        <h1> JIT compiler from scratch – 2/3 </h1>
+				<div class="post-date"> Nov 30 </div>
+        <div class="tags" id="tags">
+            <a class="tag" href="/tags/compilers.html">compilers</a>
+            <a class="tag" href="/tags/assembly.html">assembly</a>
+            <a class="tag" href="/tags/zig.html">zig</a>
+            <a class="tag" href="/tags/programming-languages.html">programming-languages</a>
+        </div>
+      </div>
+      <p>In the <a href="/jit-01/">previous post</a>, we set up a simple stack-based bytecode interpreter.
+Now, we&#39;ll study the Arm instruction-set to generate and execute machine code
+at runtime.</p>
+<p>Know that while I&#39;m on an Apple Silicon laptop,
+you can still use <a href="https://www.qemu.org/docs/master/system/target-arm.html">qemu</a> to run Arm binaries on an x86 machine.
+Better yet, you can grab the x86-64 manual and follow along with a different flavor of assembly instead.
+Lastly, if you&#39;re not familiar with the relationship between machine code, assembly files, and C source,
+you can read <a href="/blog/c-source-to-machine-code/">this short guide</a> I wrote as a supplement.</p>
+<p>Everything I explain here was sourced from <a href="https://developer.arm.com/documentation/ddi0487/latest">the Arm reference manual</a>.
+If you&#39;re going to follow along, I recommend having a local copy of the manual handy.</p>
+<h2 id="the-arm-instruction-set">The Arm instruction set.</h2>
+<p>An Arm CPU can execute code in two modes: 64-bit, called Aarch64, and 32-bit.
+Only the 64-bit mode is relevant for today&#39;s desktop computers.</p>
+<p>An Arm machine has 31 general purpose registers, labelled <code>x0</code> through <code>x30</code>.
+Besides those, there are two &quot;special&quot; registers:</p>
+<ol>
+<li>SP – The stack pointer.
+</li>
+<li>ZR – A read-only register that always stores the constant <code>0</code>.
+</li>
+</ol>
+<p>There are also SIMD, floating point, and SVE registers,
+but we do not need them for our simple interpreter.
+In fact, we only need to reference two sections of the manual:
+C3, the A64 instruction set overview, and C4, the instruction set encoding.</p>
+<p>Every ARM instruction is a 32-bit integer,
+and the CPU will use its value to figure out what it&#39;s instructed to do.
+For example, the instruction used to return from a function, <code>ret</code>, is encoded as
+the integer <code>0xd65f03c0</code>.</p>
+<p>Some instructions have &quot;operands&quot;, which can be registers or constant values.
+The instruction for adding two registers is represented as <code>ADD [Rd] [Rm] [Rn]</code>,
+where <code>Rd</code> is the destination register, and <code>Rm</code> and <code>Rn</code> are the two source registers.
+To explain the encoding of <code>ADD</code>, I&#39;ve made this table where
+the left column lists the bit positions, and the right shows the value
+stored in those bits of the machine code instruction.</p>
+<table>
+<thead>
+<tr>
+<th>Bit Position</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0-4</td>
+<td><code>Rd</code></td>
+</tr>
+<tr>
+<td>5-9</td>
+<td><code>Rn</code></td>
+</tr>
+<tr>
+<td>10-15</td>
+<td><code>imm</code></td>
+</tr>
+<tr>
+<td>16-20</td>
+<td><code>Rm</code></td>
+</tr>
+<tr>
+<td>21</td>
+<td><code>0</code></td>
+</tr>
+<tr>
+<td>22-23</td>
+<td><code>shift</code></td>
+</tr>
+<tr>
+<td>24-30</td>
+<td><code>1101000</code></td>
+</tr>
+<tr>
+<td>31</td>
+<td><code>sf</code></td>
+</tr>
+</tbody>
+</table>
+<p>So in the 32-bit integer used to encode an ADD instruction,
+the lowest five bits store the destination register, the next five
+store the first source register, and bits <code>16-20</code> store the other source register.</p>
+<p>We can ignore the <code>shift</code> and <code>imm</code> bits.
+These are used to scale the addition by 2, 4, 8, etc.
+when computing array indices or doing pointer arithmetic.
+In our case, both of them will always be set to 0.</p>
+<p>The <code>sf</code> bit is used to differentiate between A64 and A32 modes,
+and will be <code>1</code> for us, since we only ever want A64.</p>
+<p>Finally, the <code>01101000</code> in bits 24-30 is a unique bit sequence that the CPU
+associates with an ADD instruction; think of it as the opcode.</p>
+<p>Let&#39;s try encoding <code>ADD x0 x1 x0</code> using the table above.
+By plugging in <code>00000</code>, <code>00001</code>, and <code>00000</code> in the slots <code>Rd</code>, <code>Rm</code>,
+and <code>Rn</code>, and setting <code>shift</code> and <code>imm</code> to 0, we get:</p>
+<code><div class="sourceCode"><pre class="sourceCode"><code class="sourceCode"><span id="1"><a href="#1" aria-hidden="true" tabindex="-1"></a>0b1_00_01011_00_0_00000_000000_00001_00000</span></code></pre></div></code></pre>
+<p>The hexadecimal value for this binary integer is <code>0x8B000020</code>, which
+happens to be the exact op-code for <code>add x0 x1 x0</code>.</p>
+<p>To verify this, we can write some assembly code:</p>
+<code class="language-asm"><div class="sourceCode"><pre class="sourceCode"><code class="sourceCode"><span id="1"><a href="#1" aria-hidden="true" tabindex="-1"></a><span class="co">; compile using: as sum.s -o sum.o</span></span>
+<span id="2"><a href="#2" aria-hidden="true" tabindex="-1"></a><span class="fu">sum:</span></span>
+<span id="3"><a href="#3" aria-hidden="true" tabindex="-1"></a>    <span class="bu">add</span> x0<span class="op">,</span> x1<span class="op">,</span> x0</span>
+<span id="4"><a href="#4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">ret</span></span></code></pre></div></code></pre>
+<p>Using <code>objdump -d ./sum.o</code>, you&#39;ll see:</p>
+<code><div class="sourceCode"><pre class="sourceCode"><code class="sourceCode"><span id="1"><a href="#1" aria-hidden="true" tabindex="-1"></a>Disassembly of section __TEXT,__text:</span>
+<span id="2"><a href="#2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="3"><a href="#3" aria-hidden="true" tabindex="-1"></a>0000000000000000 &lt;sum&gt;:</span>
+<span id="4"><a href="#4" aria-hidden="true" tabindex="-1"></a>       0: 8b000020     	add	x0, x1, x0</span>
+<span id="5"><a href="#5" aria-hidden="true" tabindex="-1"></a>       4: d65f03c0     	ret</span></code></pre></div></code></pre>
+<p>And there it is, the <code>0x8B000020</code> right next to our instruction.</p>
+<h2 id="the-a64-calling-convention">The A64 calling convention</h2>
+<p>Finally, let&#39;s brush up on some rules around function-calling.
+There are more of them than what I will cover, but here is all we need to keep in mind:</p>
+<ol>
+<li>Function arguments are passed in registers X0-X7.
+</li>
+<li>Return values are also stored in X0-X7.
+</li>
+<li>To return to caller, the <code>ret</code> instruction is used.
+</li>
+</ol>
+<h2 id="generating-machine-code-at-runtime">Generating machine code at runtime</h2>
+<p>Since machine code is merely a sequence of integers,
+does that mean we can write a bunch of them to some place
+in memory, then ask the CPU to treat
+the said memory address as machine code instead of data?</p>
+<p>Let&#39;s try:</p>
+<code class="language-c"><div class="sourceCode"><pre class="sourceCode"><code class="sourceCode"><span id="1"><a href="#1" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;stdio.h&gt;</span></span>
+<span id="2"><a href="#2" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;stdlib.h&gt;</span></span>
+<span id="3"><a href="#3" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;stdint.h&gt;</span></span>
+<span id="4"><a href="#4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="5"><a href="#5" aria-hidden="true" tabindex="-1"></a><span class="pp">#define ADD_X0_X0_X0 </span><span class="bn">0x8b000000</span></span>
+<span id="6"><a href="#6" aria-hidden="true" tabindex="-1"></a><span class="pp">#define RET          </span><span class="bn">0xd65f03c0</span></span>
+<span id="7"><a href="#7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="8"><a href="#8" aria-hidden="true" tabindex="-1"></a><span class="kw">typedef</span> <span class="dt">int64_t</span> <span class="op">(*</span>twice_fn<span class="op">)(</span><span class="dt">int64_t</span><span class="op">);</span></span>
+<span id="9"><a href="#9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="10"><a href="#10" aria-hidden="true" tabindex="-1"></a><span class="dt">int</span> main<span class="op">()</span> <span class="op">{</span></span>
+<span id="11"><a href="#11" aria-hidden="true" tabindex="-1"></a>    <span class="co">// 1. allocate a buffer</span></span>
+<span id="12"><a href="#12" aria-hidden="true" tabindex="-1"></a>    <span class="dt">int</span><span class="op">*</span> instrs <span class="op">=</span> malloc<span class="op">(</span><span class="kw">sizeof</span><span class="op">(</span><span class="dt">int</span><span class="op">)</span> <span class="op">*</span> <span class="dv">2</span><span class="op">);</span></span>
+<span id="13"><a href="#13" aria-hidden="true" tabindex="-1"></a>    </span>
+<span id="14"><a href="#14" aria-hidden="true" tabindex="-1"></a>    <span class="co">// 2. write our instructions into that buffer</span></span>
+<span id="15"><a href="#15" aria-hidden="true" tabindex="-1"></a>    instrs<span class="op">[</span><span class="dv">0</span><span class="op">]</span> <span class="op">=</span> ADD_X0_X0_X0<span class="op">;</span></span>
+<span id="16"><a href="#16" aria-hidden="true" tabindex="-1"></a>    instrs<span class="op">[</span><span class="dv">1</span><span class="op">]</span> <span class="op">=</span> RET<span class="op">;</span></span>
+<span id="17"><a href="#17" aria-hidden="true" tabindex="-1"></a>    </span>
+<span id="18"><a href="#18" aria-hidden="true" tabindex="-1"></a>    <span class="co">// 3. cast the heap alloc&#39;ed int* </span></span>
+<span id="19"><a href="#19" aria-hidden="true" tabindex="-1"></a>    <span class="co">// to a function pointer, then call it.</span></span>
+<span id="20"><a href="#20" aria-hidden="true" tabindex="-1"></a>    twice_fn twice <span class="op">=</span> <span class="op">(*</span>twice_fn<span class="op">)</span>instrs<span class="op">;</span></span>
+<span id="21"><a href="#21" aria-hidden="true" tabindex="-1"></a>    printf<span class="op">(</span><span class="st">&quot;2 * 5 = </span><span class="sc">%lld\n</span><span class="st">&quot;</span><span class="op">,</span> twice<span class="op">(</span><span class="dv">5</span><span class="op">));</span></span>
+<span id="22"><a href="#22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="23"><a href="#23" aria-hidden="true" tabindex="-1"></a>    free<span class="op">(</span>instrs<span class="op">);</span></span>
+<span id="24"><a href="#24" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="25"><a href="#25" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div></code></pre>
+<p>Because of page protection, attempting to run this program will result in a <code>bus error</code>.
+In most operating systems, memory is split up into chunks called &quot;pages&quot;,
+and not all pages are created equal.
+When an executable is loaded into memory, only the <code>.text</code> section—the part
+that stores the code—has the privilege to run as machine code.</p>
+<p>The heap, where <code>instrs</code> points, doesn&#39;t have the permission to execute.
+To run arbitrary code generated at runtime, we need to request
+the operating system for a page in memory that can store executable code.
+On Linux and MacOS, we can do that with the <a href="https://man7.org/linux/man-pages/man2/mmap.2.html">mmap</a> syscall
+by passing it flags that describe the permissions we want our page to have:</p>
+<code class="language-c"><div class="sourceCode"><pre class="sourceCode"><code class="sourceCode"><span id="1"><a href="#1" aria-hidden="true" tabindex="-1"></a><span class="pp">#ifndef __APPLE__</span></span>
+<span id="2"><a href="#2" aria-hidden="true" tabindex="-1"></a>    <span class="co">// This is a MacOS only flag.</span></span>
+<span id="3"><a href="#3" aria-hidden="true" tabindex="-1"></a>    <span class="co">// On other OSes, we can default it to 0.</span></span>
+<span id="4"><a href="#4" aria-hidden="true" tabindex="-1"></a>    <span class="pp">#define MAP_JIT </span><span class="dv">0</span></span>
+<span id="5"><a href="#5" aria-hidden="true" tabindex="-1"></a><span class="pp">#endif</span></span>
+<span id="6"><a href="#6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="7"><a href="#7" aria-hidden="true" tabindex="-1"></a><span class="dt">int</span> <span class="op">*</span>alloc_code_buf<span class="op">(</span><span class="dt">size_t</span> size<span class="op">)</span> <span class="op">{</span></span>
+<span id="8"><a href="#8" aria-hidden="true" tabindex="-1"></a>  <span class="co">// PROT_WRITE: We want to be able to write to this page </span></span>
+<span id="9"><a href="#9" aria-hidden="true" tabindex="-1"></a>  <span class="co">// PROT_EXEC: We want to be able to execute code on this page</span></span>
+<span id="10"><a href="#10" aria-hidden="true" tabindex="-1"></a>  <span class="dt">int</span> <span class="dt">const</span> prot <span class="op">=</span> PROT_EXEC <span class="op">|</span> PROT_WRITE<span class="op">;</span></span>
+<span id="11"><a href="#11" aria-hidden="true" tabindex="-1"></a>  <span class="co">// MAP_ANON: We don&#39;t need to map this memory region to a file.</span></span>
+<span id="12"><a href="#12" aria-hidden="true" tabindex="-1"></a>  <span class="co">// MAP_PRIVATE: We don&#39;t want other processes to see this memory.</span></span>
+<span id="13"><a href="#13" aria-hidden="true" tabindex="-1"></a>  <span class="co">// MAP_JIT: MacOS only flag to allow JIT compilation.</span></span>
+<span id="14"><a href="#14" aria-hidden="true" tabindex="-1"></a>  <span class="dt">int</span> <span class="dt">const</span> flags <span class="op">=</span> MAP_ANON <span class="op">|</span> MAP_PRIVATE <span class="op">|</span> MAP_JIT<span class="op">;</span></span>
+<span id="15"><a href="#15" aria-hidden="true" tabindex="-1"></a>  <span class="co">// -1: We&#39;re asking the OS to find a suitable address for us,</span></span>
+<span id="16"><a href="#16" aria-hidden="true" tabindex="-1"></a>  <span class="co">// instead of specifying one ourselves.</span></span>
+<span id="17"><a href="#17" aria-hidden="true" tabindex="-1"></a>  <span class="dt">void</span> <span class="op">*</span>buf <span class="op">=</span> mmap<span class="op">(</span>NULL<span class="op">,</span> size<span class="op">,</span> prot<span class="op">,</span> flags<span class="op">,</span> <span class="op">-</span><span class="dv">1</span><span class="op">,</span> <span class="dv">0</span><span class="op">);</span></span>
+<span id="18"><a href="#18" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> buf<span class="op">;</span></span>
+<span id="19"><a href="#19" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="20"><a href="#20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="21"><a href="#21" aria-hidden="true" tabindex="-1"></a><span class="dt">int</span> dealloc_code_buf<span class="op">(</span><span class="dt">int</span> <span class="op">*</span>buf<span class="op">,</span> <span class="dt">size_t</span> size<span class="op">)</span> <span class="op">{</span></span>
+<span id="22"><a href="#22" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> munmap<span class="op">(</span>buf<span class="op">,</span> size<span class="op">);</span></span>
+<span id="23"><a href="#23" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div></code></pre>
+<p>Now, we can replace the <code>malloc</code> and <code>free</code> calls with
+<code>alloc_code_buf</code> and <code>dealloc_code_buf</code>:</p>
+<code class="language-c"><div class="sourceCode"><pre class="sourceCode"><code class="sourceCode"><span id="1"><a href="#1" aria-hidden="true" tabindex="-1"></a><span class="dt">int</span> main<span class="op">()</span> <span class="op">{</span></span>
+<span id="2"><a href="#2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">const</span> <span class="dt">size_t</span> codesize <span class="op">=</span> <span class="dv">2</span><span class="op">;</span></span>
+<span id="3"><a href="#3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="4"><a href="#4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">int</span> <span class="op">*</span>code <span class="op">=</span> alloc_code_buf<span class="op">(</span>codesize<span class="op">);</span></span>
+<span id="5"><a href="#5" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> <span class="op">(</span>code <span class="op">==</span> MAP_FAILED<span class="op">)</span> <span class="op">{</span></span>
+<span id="6"><a href="#6" aria-hidden="true" tabindex="-1"></a>    perror<span class="op">(</span><span class="st">&quot;mmap&quot;</span><span class="op">);</span></span>
+<span id="7"><a href="#7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="8"><a href="#8" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span></span>
+<span id="9"><a href="#9" aria-hidden="true" tabindex="-1"></a>    </span>
+<span id="10"><a href="#10" aria-hidden="true" tabindex="-1"></a>  <span class="pp">#ifdef __APPLE__</span></span>
+<span id="11"><a href="#11" aria-hidden="true" tabindex="-1"></a>      <span class="co">// On MacOS, you&#39;ll want to do this</span></span>
+<span id="12"><a href="#12" aria-hidden="true" tabindex="-1"></a>      <span class="co">// before writing memory allocated</span></span>
+<span id="13"><a href="#13" aria-hidden="true" tabindex="-1"></a>      <span class="co">// with MAP_JIT.</span></span>
+<span id="14"><a href="#14" aria-hidden="true" tabindex="-1"></a>      pthread_jit_write_protect_np<span class="op">(</span><span class="kw">false</span><span class="op">);</span></span>
+<span id="15"><a href="#15" aria-hidden="true" tabindex="-1"></a>  <span class="pp">#endif</span></span>
+<span id="16"><a href="#16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="17"><a href="#17" aria-hidden="true" tabindex="-1"></a>  code<span class="op">[</span><span class="dv">0</span><span class="op">]</span> <span class="op">=</span> ADD_X0_X0_X0<span class="op">;</span> <span class="co">// add x0, x0, x0</span></span>
+<span id="18"><a href="#18" aria-hidden="true" tabindex="-1"></a>  code<span class="op">[</span><span class="dv">1</span><span class="op">]</span> <span class="op">=</span> RET<span class="op">;</span>          <span class="co">// ret</span></span>
+<span id="19"><a href="#19" aria-hidden="true" tabindex="-1"></a>    </span>
+<span id="20"><a href="#20" aria-hidden="true" tabindex="-1"></a>  <span class="pp">#ifdef __APPLE__</span></span>
+<span id="21"><a href="#21" aria-hidden="true" tabindex="-1"></a>      pthread_jit_write_protect_np<span class="op">(</span><span class="kw">true</span><span class="op">);</span></span>
+<span id="22"><a href="#22" aria-hidden="true" tabindex="-1"></a>  <span class="pp">#endif</span></span>
+<span id="23"><a href="#23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="24"><a href="#24" aria-hidden="true" tabindex="-1"></a>  int2intfn f <span class="op">=</span> <span class="op">(</span>int2intfn<span class="op">)</span>code<span class="op">;</span></span>
+<span id="25"><a href="#25" aria-hidden="true" tabindex="-1"></a>  printf<span class="op">(</span><span class="st">&quot;twice of x is </span><span class="sc">%lld\n</span><span class="st">&quot;</span><span class="op">,</span> f<span class="op">(</span><span class="dv">100</span><span class="op">));</span></span>
+<span id="26"><a href="#26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="27"><a href="#27" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> <span class="op">(</span>dealloc_code_buf<span class="op">(</span>code<span class="op">,</span> codesize<span class="op">)</span> <span class="op">!=</span> <span class="dv">0</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="28"><a href="#28" aria-hidden="true" tabindex="-1"></a>    perror<span class="op">(</span><span class="st">&quot;munmap&quot;</span><span class="op">);</span></span>
+<span id="29"><a href="#29" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="30"><a href="#30" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span></span>
+<span id="31"><a href="#31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="32"><a href="#32" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="33"><a href="#33" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div></code></pre>
+<p>Let&#39;s run this program again:</p>
+<code><div class="sourceCode"><pre class="sourceCode"><code class="sourceCode"><span id="1"><a href="#1" aria-hidden="true" tabindex="-1"></a>$ gcc -O2 ./main.c -o ./main &amp;&amp; ./main</span>
+<span id="2"><a href="#2" aria-hidden="true" tabindex="-1"></a>twice of x is 200</span></code></pre></div></code></pre>
+<p>Brilliant!
+Using <code>mmap</code> is the trick we needed to implement our JIT compiler,
+as you&#39;ll see in the next post.
+You probably already have an inkling of what&#39;s coming next, so feel free to
+play around see how far you can get on your own.</p>
+
+
+			<script src="https://giscus.app/client.js" data-repo="srijan-paul/srijan-paul.github.io" data-repo-id="MDEwOlJlcG9zaXRvcnkzMTY0MTg0NTk=" data-category="Announcements" data-category-id="DIC_kwDOEtwpm84Cdokt" data-mapping="title" data-strict="0" data-reactions-enabled="1" data-emit-metadata="0" data-input-position="top" data-theme="light" data-lang="en" crossorigin="anonymous" defer>
+			</script>
+		</div>
+  </body>
+</html>

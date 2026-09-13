@@ -1,0 +1,7 @@
+build
+.obsidian/
+DS_Store
+dist-newstyle
+site
+.DS_Store
+.ignore

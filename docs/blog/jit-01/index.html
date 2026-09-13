@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge"></meta>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"></meta>
+    <meta name="description" content="Write a JIT compiler from first principles in Zig."></meta>
+    <meta property="og:title" content="JIT compiler from scratch – 1/3"></meta>
+    <meta property="twitter:title" content="JIT compiler from scratch – 1/3"></meta>
+    <meta property="twitter:description" content="Write a JIT compiler from first principles in Zig."></meta>
+
+     
+    <meta property="og:image" content></meta>
+		<meta name="twitter:image" content>
+    
+
+    <meta property="og:site_name" content="InJuly"></meta>
+
+		<link rel="preconnect" href="https://rsms.me/">
+		<link rel="stylesheet" href="https://rsms.me/inter/inter.css">
+
+    <link rel="stylesheet" href="/assets/css/common.css">
+    <link rel="stylesheet" href="/assets/css/post.css">
+    <link rel="stylesheet" href="/assets/css/theme.css">
+    
+
+    <script data-goatcounter="https://injuly.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+
+
+    <title>JIT compiler from scratch – 1/3</title>
+  </head>
+
+  <body>
+    <div class="main">
+      <div class="nav-container">
+        <nav>
+          <a href="/" class="nav-link">index</a>
+          <a href="/about/" class="nav-link">about</a>
+          <a href="/blog/" class="nav-link active-nav-link">blog</a>
+          <a href="/work/" class="nav-link">work</a>
+          <a href="/now/" class="nav-link">now</a>
+        </nav>
+      </div>
+
+      <div class="leader">
+        <h1> JIT compiler from scratch – 1/3 </h1>
+				<div class="post-date"> Oct 03 </div>
+        <div class="tags" id="tags">
+            <a class="tag" href="/tags/compilers.html">compilers</a>
+            <a class="tag" href="/tags/zig.html">zig</a>
+            <a class="tag" href="/tags/programming-languages.html">programming-languages</a>
+        </div>
+      </div>
+      <p><em><a href="/blog/jit-02/">Part 2</a></em></p>
+<p>On a discord call with <a href="https://github.com/theteachr">a friend</a>, I did this little challenge
+where I attempt to write a JIT compiler from scratch with only four tools at
+my disposal: a Zig compiler, the ARM reference manual,
+<code>objdump</code>, and the man pages.
+The code is now available <a href="https://github.com/srijan-paul/tinyjit">on GitHub</a>.</p>
+<p>Last month, I also gave <a href="/jit-basics.html">a talk</a> on the fundamentals of JIT compilation,
+using the repo as a reference implementation.
+Neither of these sessions we&#39;re recorded, though.
+So for completeness&#39;s sake, I&#39;m writing this three-part guide to explain
+how JIT compilers work, barring any fancy optimizations or live profiling.</p>
+<p>We&#39;ll break this process down into three small steps:</p>
+<ol>
+<li>Describe our language, then write a bytecode VM for it.
+</li>
+<li>Experiment with ARM assembly instructions and the <code>mmap</code> syscall.
+</li>
+<li>Add a JIT compiler to our VM and measure performance.
+</li>
+</ol>
+<p>For each step, I&#39;ll leave a link to the code at the end of that stage.
+Although we&#39;re using Zig, the concepts are language-agnostic, and you can follow
+along with something like C or Rust.</p>
+<h1 id="a-bytecode-interpreter">A Bytecode interpreter</h1>
+<p>This is the easiest step,
+yet the one I&#39;ll expend the most words on.
+No matter how simple, understanding the interpreter&#39;s model
+thoroughly will allow us to focus on implementing the compiler.</p>
+<p>For similar reasons, I&#39;ve kept the language simple.
+I should caution you though, do not be fooled by the small instruction set;
+It is capable of non-trivial programs, and can be extended with higher level
+syntax for statements, loops, and functions if you so desire.</p>
+<p>And let&#39;s be honest, you&#39;ve probably already read <a href="https://craftinginterpreters.com/">crafting interpreters</a>
+(or something similar) if you care about JITs.</p>
+<h2 id="the-instruction-set">The Instruction set</h2>
+<p>For the rest of this guide, we will be optimizing a stack based
+assembly-like language.
+Here&#39;s the instruction set:</p>
+<ul>
+<li><code>push &lt;value&gt;</code>: Pushes a value onto the stack.
+</li>
+<li><code>add</code>: Pops two values, pushes their sum.
+</li>
+<li><code>eq</code>: Pops two values, pushes 1 if they are equal, 0 otherwise.
+</li>
+<li><code>jump &lt;block-id&gt;</code>: jumps to the beginning of a block labeled with the ID.
+</li>
+<li><code>jump_nz &lt;block-id&gt;</code>: pops a value, jumps to the block if it is is non-zero.
+</li>
+<li><code>load_var &lt;var-id&gt;</code>: copies the value at stack index <code>var-id</code> back to the top of stack.
+</li>
+<li><code>store_var &lt;var-id&gt;</code>: pops a value and stores it at stack index <code>var-id</code>.
+</li>
+</ul>
+<h2 id="the-virtual-machine">The Virtual Machine</h2>
+<p>Unlike regular assembly programs, our bytecode cannot natively run on a CPU
+that understands x86, x64, or ARM instructions.
+So we write a &quot;virtual&quot; machine to execute our custom instruction set,
+starting with an enum to represent the instructions:</p>
+<code class="language-zig"><div class="sourceCode"><pre class="sourceCode"><code class="sourceCode"><span id="1"><a href="#1" aria-hidden="true" tabindex="-1"></a><span class="kw">pub</span> <span class="at">const</span> Opcode <span class="op">=</span> <span class="kw">enum</span>(<span class="dt">u8</span>) {</span>
+<span id="2"><a href="#2" aria-hidden="true" tabindex="-1"></a>  push<span class="op">,</span></span>
+<span id="3"><a href="#3" aria-hidden="true" tabindex="-1"></a>  add<span class="op">,</span></span>
+<span id="4"><a href="#4" aria-hidden="true" tabindex="-1"></a>  eq<span class="op">,</span></span>
+<span id="5"><a href="#5" aria-hidden="true" tabindex="-1"></a>  jump_nz<span class="op">,</span></span>
+<span id="6"><a href="#6" aria-hidden="true" tabindex="-1"></a>  jump<span class="op">,</span></span>
+<span id="7"><a href="#7" aria-hidden="true" tabindex="-1"></a>  load_var<span class="op">,</span></span>
+<span id="8"><a href="#8" aria-hidden="true" tabindex="-1"></a>  store_var<span class="op">,</span></span>
+<span id="9"><a href="#9" aria-hidden="true" tabindex="-1"></a>};</span></code></pre></div></code></pre>
+<p>Because of the <code>enum(u8)</code> syntax,
+the enum values will be represented with <code>u8</code>s at runtime.
+This allows us to freely cast between <code>u8</code>s and <code>Opcode</code>s.</p>
+<p>Next, a small helper to spare you the pain of writing <code>@intFromEnum</code>:</p>
+<code class="language-zig"><div class="sourceCode"><pre class="sourceCode"><code class="sourceCode"><span id="1"><a href="#1" aria-hidden="true" tabindex="-1"></a><span class="co">/// Shorthand to convert an Opcode to a `u8`.</span></span>
+<span id="2"><a href="#2" aria-hidden="true" tabindex="-1"></a><span class="kw">pub</span> <span class="kw">inline</span> <span class="kw">fn</span> Op(num<span class="op">:</span> Opcode) <span class="dt">u8</span> {</span>
+<span id="3"><a href="#3" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> @intFromEnum(num);</span>
+<span id="4"><a href="#4" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div></code></pre>
+<p>Let&#39;s imagine how one might want to call an interpreter,
+and bang out <code>main</code> function:</p>
+<code class="language-zig"><div class="sourceCode"><pre class="sourceCode"><code class="sourceCode"><span id="1"><a href="#1" aria-hidden="true" tabindex="-1"></a><span class="at">const</span> std <span class="op">=</span> <span class="bu">@import</span>(<span class="st">&quot;std&quot;</span>);</span>
+<span id="2"><a href="#2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="3"><a href="#3" aria-hidden="true" tabindex="-1"></a><span class="kw">pub</span> <span class="kw">fn</span> main() <span class="dt">void</span> {</span>
+<span id="4"><a href="#4" aria-hidden="true" tabindex="-1"></a>  <span class="co">// constant values used in the program</span></span>
+<span id="5"><a href="#5" aria-hidden="true" tabindex="-1"></a>  <span class="at">const</span> constants <span class="op">=</span> [_]<span class="dt">i64</span>{<span class="dv">10</span><span class="op">,</span> <span class="dv">20</span>};</span>
+<span id="6"><a href="#6" aria-hidden="true" tabindex="-1"></a>  <span class="at">const</span> code <span class="op">=</span> [_]<span class="dt">u8</span>{</span>
+<span id="7"><a href="#7" aria-hidden="true" tabindex="-1"></a>    Op(<span class="op">.</span>push)<span class="op">,</span> <span class="dv">0</span><span class="op">,</span> <span class="co">// push 10 (constant #0)</span></span>
+<span id="8"><a href="#8" aria-hidden="true" tabindex="-1"></a>    Op(<span class="op">.</span>push)<span class="op">,</span> <span class="dv">1</span><span class="op">,</span> <span class="co">// push 20 (constant #1)</span></span>
+<span id="9"><a href="#9" aria-hidden="true" tabindex="-1"></a>    Op(<span class="op">.</span>add)<span class="op">,</span>     <span class="co">// push(pop() + pop())</span></span>
+<span id="10"><a href="#10" aria-hidden="true" tabindex="-1"></a>  };</span>
+<span id="11"><a href="#11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="12"><a href="#12" aria-hidden="true" tabindex="-1"></a>  <span class="at">const</span> program <span class="op">=</span> [_]CodeBlock{</span>
+<span id="13"><a href="#13" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span>{</span>
+<span id="14"><a href="#14" aria-hidden="true" tabindex="-1"></a>      <span class="op">.</span>instructions <span class="op">=</span> code<span class="op">,</span></span>
+<span id="15"><a href="#15" aria-hidden="true" tabindex="-1"></a>      <span class="op">.</span>constants    <span class="op">=</span> constants<span class="op">,</span></span>
+<span id="16"><a href="#16" aria-hidden="true" tabindex="-1"></a>     }</span>
+<span id="17"><a href="#17" aria-hidden="true" tabindex="-1"></a>  };</span>
+<span id="18"><a href="#18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="19"><a href="#19" aria-hidden="true" tabindex="-1"></a>  <span class="at">const</span> vm <span class="op">=</span> Interpreter<span class="op">.</span>init(program);</span>
+<span id="20"><a href="#20" aria-hidden="true" tabindex="-1"></a>  vm<span class="op">.</span>run();</span>
+<span id="21"><a href="#21" aria-hidden="true" tabindex="-1"></a>  std<span class="op">.</span>debug<span class="op">.</span>print(<span class="st">&quot;{d}</span><span class="sc">\n</span><span class="st">&quot;</span><span class="op">,</span> <span class="op">.</span>{vm<span class="op">.</span>stack[vm<span class="op">.</span>stack_pos]});</span>
+<span id="22"><a href="#22" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div></code></pre>
+<p>Obviously, this won&#39;t compile just yet.
+We&#39;ve dreamt up an imaginary API to guide our implementation.</p>
+<p>A program in our virtual machine is represented as an array of <code>CodeBlock</code>s.
+This way, jump instructions can reference a block using its index in the program array.
+We store the constants separately, and instructions refer to them using their index
+– so <code>push 0</code> will push <code>constants[0]</code> onto the stack. <sup class="footnote-ref"><a href="#fn-1" id="fnref-1">1</a></sup></p>
+<p>Notice how the instructions are prefixed with a dot.
+Zig enums can be inferred based on usage,
+so the compiler will infer <code>.push</code> as <code>Opcode.push</code>.</p>
+<p>Finally, a skeleton for the interpreter:</p>
+<code class="language-zig"><div class="sourceCode"><pre class="sourceCode"><code class="sourceCode"><span id="1"><a href="#1" aria-hidden="true" tabindex="-1"></a><span class="at">const</span> CodeBlock <span class="op">=</span> <span class="kw">struct</span> {</span>
+<span id="2"><a href="#2" aria-hidden="true" tabindex="-1"></a>  instructions<span class="op">:</span> []<span class="dt">u8</span><span class="op">,</span></span>
+<span id="3"><a href="#3" aria-hidden="true" tabindex="-1"></a>  constants<span class="op">:</span>    []<span class="dt">i64</span></span>
+<span id="4"><a href="#4" aria-hidden="true" tabindex="-1"></a>};</span>
+<span id="5"><a href="#5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="6"><a href="#6" aria-hidden="true" tabindex="-1"></a><span class="at">const</span> Interpreter <span class="op">=</span> <span class="kw">struct</span> {</span>
+<span id="7"><a href="#7" aria-hidden="true" tabindex="-1"></a>  <span class="at">const</span> Self <span class="op">=</span> <span class="bu">@This</span>();</span>
+<span id="8"><a href="#8" aria-hidden="true" tabindex="-1"></a>  stack<span class="op">:</span> [<span class="dv">32000</span>]<span class="dt">i64</span> <span class="op">=</span> <span class="cn">undefined</span><span class="op">,</span></span>
+<span id="9"><a href="#9" aria-hidden="true" tabindex="-1"></a>  program<span class="op">:</span> []CodeBlock<span class="op">,</span></span>
+<span id="10"><a href="#10" aria-hidden="true" tabindex="-1"></a>  current_block<span class="op">:</span> <span class="op">*</span>CodeBlock <span class="op">=</span> <span class="cn">undefined</span><span class="op">,</span></span>
+<span id="11"><a href="#11" aria-hidden="true" tabindex="-1"></a>  <span class="co">/// Index of next free stack slot.</span></span>
+<span id="12"><a href="#12" aria-hidden="true" tabindex="-1"></a>  stack_ptr<span class="op">:</span> <span class="dt">usize</span> <span class="op">=</span> <span class="dv">0</span><span class="op">,</span></span>
+<span id="13"><a href="#13" aria-hidden="true" tabindex="-1"></a>  <span class="co">/// Index of the next instruction to execute.</span></span>
+<span id="14"><a href="#14" aria-hidden="true" tabindex="-1"></a>  instr_ptr<span class="op">:</span> <span class="dt">usize</span> <span class="op">=</span> <span class="dv">0</span><span class="op">,</span></span>
+<span id="15"><a href="#15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="16"><a href="#16" aria-hidden="true" tabindex="-1"></a>  <span class="kw">pub</span> <span class="kw">fn</span> init(program<span class="op">:</span> []CodeBlock) Self {</span>
+<span id="17"><a href="#17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> Self{</span>
+<span id="18"><a href="#18" aria-hidden="true" tabindex="-1"></a>      <span class="op">.</span>program <span class="op">=</span> program<span class="op">,</span> </span>
+<span id="19"><a href="#19" aria-hidden="true" tabindex="-1"></a>      <span class="op">.</span>current_block <span class="op">=</span> <span class="op">&amp;</span>program[<span class="dv">0</span>]<span class="op">,</span></span>
+<span id="20"><a href="#20" aria-hidden="true" tabindex="-1"></a>    }; </span>
+<span id="21"><a href="#21" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="22"><a href="#22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="23"><a href="#23" aria-hidden="true" tabindex="-1"></a>  <span class="kw">pub</span> <span class="kw">fn</span> run() <span class="dt">void</span> {</span>
+<span id="24"><a href="#24" aria-hidden="true" tabindex="-1"></a>    std<span class="op">.</span>debug<span class="op">.</span>panic(<span class="st">&quot;Not implemented!&quot;</span><span class="op">,</span> <span class="op">.</span>{});</span>
+<span id="25"><a href="#25" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="26"><a href="#26" aria-hidden="true" tabindex="-1"></a>};</span></code></pre></div></code></pre>
+<p>If you plop this into your <code>main.zig</code> file and hit <code>zig build run</code>, you should see an
+error with the phrase &quot;Not Implemented!&quot; somewhere in it.</p>
+<p><code>@This</code> is a builtin function that returns the nearest surrounding type –
+<code>Interpreter</code> in this case.
+Within the struct&#39;s scope, <code>Self</code> and <code>Interpreter</code> are the same type.
+We don&#39;t necessarily need this alias,
+but it&#39;s a common convention and saves us a few keystrokes.</p>
+<p>Zig does not make much of a distinction between types and values,
+so we can assign a type to a variable,
+then use it in annotations <sup class="footnote-ref"><a href="#fn-2" id="fnref-2">2</a></sup>.</p>
+<p>Before we flesh out the <code>run</code> function, we&#39;ll need a few more helpers:</p>
+<code class="language-zig"><div class="sourceCode"><pre class="sourceCode"><code class="sourceCode"><span id="1"><a href="#1" aria-hidden="true" tabindex="-1"></a><span class="co">// main.zig -&gt; struct Interpreter</span></span>
+<span id="2"><a href="#2" aria-hidden="true" tabindex="-1"></a><span class="kw">pub</span> <span class="kw">fn</span> push(<span class="va">self</span><span class="op">:</span> <span class="op">*</span>Self<span class="op">,</span> value<span class="op">:</span> <span class="dt">i64</span>) <span class="dt">void</span> {</span>
+<span id="3"><a href="#3" aria-hidden="true" tabindex="-1"></a>  <span class="va">self</span><span class="op">.</span>stack[<span class="va">self</span><span class="op">.</span>stack_ptr] <span class="op">=</span> value;</span>
+<span id="4"><a href="#4" aria-hidden="true" tabindex="-1"></a>  <span class="va">self</span><span class="op">.</span>stack_ptr <span class="op">-=</span> <span class="dv">1</span>;</span>
+<span id="5"><a href="#5" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="6"><a href="#6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="7"><a href="#7" aria-hidden="true" tabindex="-1"></a><span class="kw">pub</span> <span class="kw">fn</span> pop(<span class="va">self</span><span class="op">:</span> <span class="op">*</span>Self) <span class="dt">i64</span> {</span>
+<span id="8"><a href="#8" aria-hidden="true" tabindex="-1"></a>  <span class="va">self</span><span class="op">.</span>stack_ptr <span class="op">-=</span> <span class="dv">1</span>;</span>
+<span id="9"><a href="#9" aria-hidden="true" tabindex="-1"></a>  <span class="at">const</span> value <span class="op">=</span> <span class="va">self</span><span class="op">.</span>stack[<span class="va">self</span><span class="op">.</span>stack_ptr];</span>
+<span id="10"><a href="#10" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> value;</span>
+<span id="11"><a href="#11" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="12"><a href="#12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="13"><a href="#13" aria-hidden="true" tabindex="-1"></a><span class="co">/// Read one byte from the instructions array, and cast to u8</span></span>
+<span id="14"><a href="#14" aria-hidden="true" tabindex="-1"></a><span class="kw">pub</span> <span class="kw">fn</span> operand(<span class="va">self</span><span class="op">:</span> <span class="op">*</span>Self) <span class="dt">u8</span> {</span>
+<span id="15"><a href="#15" aria-hidden="true" tabindex="-1"></a>  <span class="at">const</span> op <span class="op">=</span> <span class="va">self</span><span class="op">.</span>instructions[<span class="va">self</span><span class="op">.</span>instr_ptr];</span>
+<span id="16"><a href="#16" aria-hidden="true" tabindex="-1"></a>  <span class="va">self</span><span class="op">.</span>instr_ptr <span class="op">+=</span> <span class="dv">1</span>;</span>
+<span id="17"><a href="#17" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> @intFromEnum(op);</span>
+<span id="18"><a href="#18" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div></code></pre>
+<p>With these, we can rewrite <code>run</code> to have a basic interpreter loop:</p>
+<code class="language-zig"><div class="sourceCode"><pre class="sourceCode"><code class="sourceCode"><span id="1"><a href="#1" aria-hidden="true" tabindex="-1"></a><span class="co">// main.zig -&gt; struct Interpreter</span></span>
+<span id="2"><a href="#2" aria-hidden="true" tabindex="-1"></a><span class="kw">pub</span> <span class="kw">fn</span> run(<span class="va">self</span><span class="op">:</span> <span class="op">*</span>Self) <span class="dt">void</span> {</span>
+<span id="3"><a href="#3" aria-hidden="true" tabindex="-1"></a>  <span class="cf">while</span> (<span class="va">self</span><span class="op">.</span>instr_ptr <span class="op">&lt;</span> <span class="va">self</span><span class="op">.</span>current_block<span class="op">.</span>instructions<span class="op">.</span>len) {</span>
+<span id="4"><a href="#4" aria-hidden="true" tabindex="-1"></a>    <span class="at">const</span> op <span class="op">=</span> <span class="va">self</span><span class="op">.</span>current_block<span class="op">.</span>instructions[<span class="va">self</span><span class="op">.</span>instr_ptr];</span>
+<span id="5"><a href="#5" aria-hidden="true" tabindex="-1"></a>    <span class="va">self</span><span class="op">.</span>instr_ptr <span class="op">+=</span> <span class="dv">1</span>;</span>
+<span id="6"><a href="#6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">switch</span> (op) {</span>
+<span id="7"><a href="#7" aria-hidden="true" tabindex="-1"></a>      <span class="op">.</span>add  <span class="op">=&gt;</span> <span class="va">self</span><span class="op">.</span>push(<span class="va">self</span><span class="op">.</span>pop() <span class="op">+</span> <span class="va">self</span><span class="op">.</span>pop())<span class="op">,</span></span>
+<span id="8"><a href="#8" aria-hidden="true" tabindex="-1"></a>      <span class="op">.</span>push <span class="op">=&gt;</span> <span class="va">self</span><span class="op">.</span>push(<span class="va">self</span><span class="op">.</span>operand())<span class="op">,</span></span>
+<span id="9"><a href="#9" aria-hidden="true" tabindex="-1"></a>      <span class="cf">else</span>  <span class="op">=&gt;</span>  std<span class="op">.</span>debug<span class="op">.</span>panic(<span class="st">&quot;Not implemented&quot;</span>)<span class="op">,</span></span>
+<span id="10"><a href="#10" aria-hidden="true" tabindex="-1"></a>    } </span>
+<span id="11"><a href="#11" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="12"><a href="#12" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div></code></pre>
+<p>If you run the program again with <code>zig build run</code>,
+you should see <code>30</code> printed to the console.</p>
+<p>The <code>eq</code>, <code>load_var</code>, and <code>store_var</code> instructions
+are similarly trivial:</p>
+<code class="language-zig"><div class="sourceCode"><pre class="sourceCode"><code class="sourceCode"><span id="1"><a href="#1" aria-hidden="true" tabindex="-1"></a><span class="co">// main.zig -&gt; struct Interpreter -&gt; fn run</span></span>
+<span id="2"><a href="#2" aria-hidden="true" tabindex="-1"></a><span class="op">.</span>eq <span class="op">=&gt;</span> <span class="va">self</span><span class="op">.</span>push(<span class="cf">if</span> <span class="va">self</span><span class="op">.</span>pop() <span class="op">==</span> <span class="va">self</span><span class="op">.</span>pop() <span class="dv">1</span> <span class="cf">else</span> <span class="dv">0</span>)<span class="op">,</span></span>
+<span id="3"><a href="#3" aria-hidden="true" tabindex="-1"></a><span class="op">.</span>load_var <span class="op">=&gt;</span> {</span>
+<span id="4"><a href="#4" aria-hidden="true" tabindex="-1"></a>  <span class="at">const</span> stack_index <span class="op">=</span> <span class="va">self</span><span class="op">.</span>operand();</span>
+<span id="5"><a href="#5" aria-hidden="true" tabindex="-1"></a>  <span class="va">self</span><span class="op">.</span>push(<span class="va">self</span><span class="op">.</span>stack[stack_index]);</span>
+<span id="6"><a href="#6" aria-hidden="true" tabindex="-1"></a>}<span class="op">,</span></span>
+<span id="7"><a href="#7" aria-hidden="true" tabindex="-1"></a><span class="op">.</span>store_var <span class="op">=&gt;</span> {</span>
+<span id="8"><a href="#8" aria-hidden="true" tabindex="-1"></a>  <span class="at">const</span> stack_index <span class="op">=</span> <span class="va">self</span><span class="op">.</span>operand();</span>
+<span id="9"><a href="#9" aria-hidden="true" tabindex="-1"></a>  <span class="va">self</span><span class="op">.</span>stack[stack_index] <span class="op">=</span> <span class="va">self</span><span class="op">.</span>pop();</span>
+<span id="10"><a href="#10" aria-hidden="true" tabindex="-1"></a>}<span class="op">,</span></span>
+<span id="11"><a href="#11" aria-hidden="true" tabindex="-1"></a><span class="cf">else</span> <span class="op">=&gt;</span> std<span class="op">.</span>debug<span class="op">.</span>panic(<span class="st">&quot;Not implemented&quot;</span>)<span class="op">,</span></span></code></pre></div></code></pre>
+<p>The jump instructions are only slightly more complex.
+Since we have two jump instructions, we&#39;ll use a helper function:</p>
+<code class="language-zig"><div class="sourceCode"><pre class="sourceCode"><code class="sourceCode"><span id="1"><a href="#1" aria-hidden="true" tabindex="-1"></a><span class="co">// main.zig -&gt; struct Interpreter</span></span>
+<span id="2"><a href="#2" aria-hidden="true" tabindex="-1"></a><span class="kw">fn</span> jump(<span class="va">self</span><span class="op">:</span> <span class="op">*</span>Self) <span class="dt">void</span> {</span>
+<span id="3"><a href="#3" aria-hidden="true" tabindex="-1"></a>  <span class="at">var</span> block_index <span class="op">=</span> <span class="va">self</span><span class="op">.</span>operand();</span>
+<span id="4"><a href="#4" aria-hidden="true" tabindex="-1"></a>  <span class="va">self</span><span class="op">.</span>current_block <span class="op">=</span> <span class="va">self</span><span class="op">.</span>program[block_index];</span>
+<span id="5"><a href="#5" aria-hidden="true" tabindex="-1"></a>  <span class="co">// start from the first instruction in the new block</span></span>
+<span id="6"><a href="#6" aria-hidden="true" tabindex="-1"></a>  <span class="va">self</span><span class="op">.</span>instr_ptr <span class="op">=</span> <span class="dv">0</span>;</span>
+<span id="7"><a href="#7" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div></code></pre>
+<p>With that, the interpreter loop is complete:</p>
+<code class="language-zig"><div class="sourceCode"><pre class="sourceCode"><code class="sourceCode"><span id="1"><a href="#1" aria-hidden="true" tabindex="-1"></a><span class="co">// main.zig -&gt; struct Interpreter -&gt; fn run</span></span>
+<span id="2"><a href="#2" aria-hidden="true" tabindex="-1"></a><span class="op">.</span>jump <span class="op">=&gt;</span> <span class="cf">try</span> <span class="va">self</span><span class="op">.</span>jump()<span class="op">,</span></span>
+<span id="3"><a href="#3" aria-hidden="true" tabindex="-1"></a><span class="op">.</span>jump_nz <span class="op">=&gt;</span> {</span>
+<span id="4"><a href="#4" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="va">self</span><span class="op">.</span>pop() <span class="op">!=</span> <span class="dv">0</span>) {</span>
+<span id="5"><a href="#5" aria-hidden="true" tabindex="-1"></a>      <span class="cf">try</span> <span class="va">self</span><span class="op">.</span>jump();</span>
+<span id="6"><a href="#6" aria-hidden="true" tabindex="-1"></a>  } <span class="cf">else</span> {</span>
+<span id="7"><a href="#7" aria-hidden="true" tabindex="-1"></a>      <span class="co">// skip the block index</span></span>
+<span id="8"><a href="#8" aria-hidden="true" tabindex="-1"></a>      _ <span class="op">=</span> <span class="va">self</span><span class="op">.</span>operand(); </span>
+<span id="9"><a href="#9" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="10"><a href="#10" aria-hidden="true" tabindex="-1"></a>}<span class="op">,</span></span></code></pre></div></code></pre>
+<p>You can now run more complex programs,
+like <a href="https://github.com/srijan-paul/tinyjit/blob/1dabf1cb9bec88edcd7054bca5fe2c99294fa435/src/main.zig#L26-L67">summing up the first million natural numbers</a>.</p>
+<section class="footnotes">
+<div class="footnote" id="fn-1">
+<div class="footnote-number">
+<a href="#fnref-1">1</a>
+</div>
+<div class="footnote-contents">
+<p>This indirection is necessary because while values are 64-bit integers, the opcodes are only 8-bit.</p>
+</div>
+</div>
+<div class="footnote" id="fn-2">
+<div class="footnote-number">
+<a href="#fnref-2">2</a>
+</div>
+<div class="footnote-contents">
+<p>In fact, the only way to declare types in zig is by assigning them to a variable.
+Even our interpreter is defined like that: <code>const Interpreter = struct { .. };</code></p>
+</div>
+</div>
+</section>
+
+
+			<script src="https://giscus.app/client.js" data-repo="srijan-paul/srijan-paul.github.io" data-repo-id="MDEwOlJlcG9zaXRvcnkzMTY0MTg0NTk=" data-category="Announcements" data-category-id="DIC_kwDOEtwpm84Cdokt" data-mapping="title" data-strict="0" data-reactions-enabled="1" data-emit-metadata="0" data-input-position="top" data-theme="light" data-lang="en" crossorigin="anonymous" defer>
+			</script>
+		</div>
+  </body>
+</html>
