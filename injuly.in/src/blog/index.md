@@ -4,7 +4,7 @@ template: "blog-home"
 
 # Blog
 
-Most of my writing is about programming, technology, books, and math.
+Most of my writing is about computers, technology, books, and math.
 Occasionally, there may be posts that do not fit into any one of these categories.
 There is no general theme to this blog, and that is by design :^).
 
