@@ -10,7 +10,7 @@ is_blog_post: true
 meta: A review of Masako Togawa's mystery novel that won the Edogawa Rampo Prize.
 image: /assets/img/master_key/master_key_cover.webp
 ---
-![The master key cover](/assets/img/master_key/master_key_cover.webp)
+<img src="/assets/img/master_key/master_key_cover.webp" width="1167" height="657" alt="The master key cover">
 
 <div class="note">
 <h3> Note </h3>

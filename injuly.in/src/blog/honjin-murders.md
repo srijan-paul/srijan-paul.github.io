@@ -10,7 +10,7 @@ is_blog_post: true
 meta: A couple is killed on the night of their wedding, and I try to find the culprit.
 image: /assets/img/honjin-murders/honjin_cover.webp
 ---
-![The Honjin Murders Cover art](/assets/img/honjin-murders/honjin_cover.webp)
+<img src="/assets/img/honjin-murders/honjin_cover.webp" width="3072" height="1728" alt="The Honjin Murders Cover art">
 
 <div class="note">
     <h3>Note</h3>

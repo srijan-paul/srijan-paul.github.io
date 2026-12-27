@@ -30,7 +30,7 @@ we can work out the dollar cost-per-user on the back of a napkin[^1].
 On a GPU's spec-sheet you will find these metrics:
 
 - **Peak throughput:** Number of floating-point operations per second. Usually in TeraFLOPs
-  (1 TFLOP/s = \\(10^{12}\\) ops/sec).
+  (1 TFLOP/s = 10<sup>12</sup> ops/sec).
 - **Memory bandwidth**: Amount of data that can be moved from global memory (VRAM) to registers (SRAM).Usually in TB/sec.
 
 We'll assume FP-8 quantization to compute throughput,
@@ -103,7 +103,7 @@ For every "layer" in the network, the model stores matrices \\( W_Q,W_K, W_V \in
 
 \\( Q = X.W_Q \\), \\( K = X.W_K\\) and \\( V = X.W_v\\)
 
-\\( Attention(Q,K,V) = softmax(Q.K^T/\sqrt{d}).V\\)
+$$ Attention(Q,K,V) = softmax(Q.K^T/\sqrt{d}).V $$
 
 Or, in python:
 

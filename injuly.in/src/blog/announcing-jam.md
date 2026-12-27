@@ -9,7 +9,7 @@ is_blog_post: true
 
 <div class="note" style="float: left; width: 100%; margin-bottom: 20px;">
      <img
-         src="/assets/img/oshiro-serious.png" width="100px"
+         src="/assets/img/oshiro-serious.png" width="526" height="522"
          class="self-image"
          style="float: left;"
      />
@@ -99,7 +99,7 @@ advanced call-stack analysis to spot this, and probably won't be for at least a 
 
 <div class="note" style="float: left; width: 100%; margin-bottom: 20px;">
      <img
-         src="/assets/img/oshiro-normal.png" width="100px"
+         src="/assets/img/oshiro-normal.png" width="310" height="316"
          class="self-image"
          style="float: left;"
      />
@@ -288,7 +288,7 @@ It's entirely possible that I never get around to this.
 
 <div class="note" style="float: left; width: 100%; margin-bottom: 20px;">
      <img
-         src="/assets/img/oshiro-dramatic.png" width="100px"
+         src="/assets/img/oshiro-dramatic.png" width="510" height="512"
          class="self-image"
          style="float: left;"
      />

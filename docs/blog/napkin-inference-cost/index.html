@@ -17,10 +17,11 @@
 
     <meta property="og:site_name" content="InJuly"></meta>
 
-		<link rel="preconnect" href="https://rsms.me/">
-		<link rel="stylesheet" href="https://rsms.me/inter/inter.css">
+		<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/inter-latin-wght-normal.woff2" crossorigin>
+		<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/bricolage-grotesque-latin-400-normal.woff2" crossorigin>
 
-    <link rel="stylesheet" href="/assets/css/common.css">
+    <link rel="stylesheet" href="/assets/css/common.css?v=2">
+    <script src="/assets/fonts/first-paint.js"></script>
     <link rel="stylesheet" href="/assets/css/post.css">
     <link rel="stylesheet" href="/assets/css/theme.css">
     
@@ -81,7 +82,7 @@ we can work out the dollar cost-per-user on the back of a napkin<sup class="foot
 <p>On a GPU&#39;s spec-sheet you will find these metrics:</p>
 <ul>
 <li><strong>Peak throughput:</strong> Number of floating-point operations per second. Usually in TeraFLOPs
-(1 TFLOP/s = \(10^{12}\) ops/sec).
+(1 TFLOP/s = 10<sup>12</sup> ops/sec).
 </li>
 <li><strong>Memory bandwidth</strong>: Amount of data that can be moved from global memory (VRAM) to registers (SRAM).Usually in TB/sec.
 </li>
@@ -142,7 +143,7 @@ verify that our math still works by a <a href="https://en.wikipedia.org/wiki/Fer
 <p>As mentioned, the input is a matrix \(X \in \mathbb{R}^{N \times d}\), and \(X_i\) is a single \(d\) dimensional vector.
 For every &quot;layer&quot; in the network, the model stores matrices \( W_Q,W_K, W_V \in \mathbb{R}^{d \times d} \), and computes &quot;attention&quot; as follows:</p>
 <p>\( Q = X.W_Q \), \( K = X.W_K\) and \( V = X.W_v\)</p>
-<p>\( Attention(Q,K,V) = softmax(Q.K^T/\sqrt{d}).V\)</p>
+<p>$$ Attention(Q,K,V) = softmax(Q.K^T/\sqrt{d}).V $$</p>
 <p>Or, in python:</p>
 <code class="language-python"><div class="sourceCode"><pre class="sourceCode"><code class="sourceCode"><span id="1"><a href="#1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> attention(X, W_q, W_k, W_v):</span>
 <span id="2"><a href="#2" aria-hidden="true" tabindex="-1"></a>    Q,K,V <span class="op">=</span> X <span class="op">@</span> W_q, X <span class="op">@</span> W_k, X <span class="op">@</span> W_v</span>

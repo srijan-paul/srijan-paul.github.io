@@ -7,7 +7,7 @@ meta: "A guide to using OS native screen capture APIs"
 is_blog_post: true
 ---
 
-<video autoplay muted loop="true">
+<video width="1150" height="576" autoplay muted loop>
 	<source  src="/assets/video/screencap.webm" />
 </video>
 

@@ -16,7 +16,7 @@ i.e, no FOSS work and personal projects.
   <div class="workplaceHeader-left">
     <div class="workplaceHeader-logo">
       <img
-        src="/assets/work/pre6-logo.svg"
+        src="/assets/work/pre6-logo.svg" width="42" height="42"
         alt="Pre6 logo"
       />
     </div>
@@ -56,7 +56,7 @@ Broadly, I've worked (so far) on:
   <div class="workplaceHeader-left">
     <div class="workplaceHeader-logo">
       <img 
-        src="/assets/work/deepsource-logo.svg" 
+        src="/assets/work/deepsource-logo.svg" width="42" height="42"
         alt="DeepSource logo"
       />
     </div>
@@ -94,7 +94,7 @@ Even still, here's what I consider to be my most impactful work:
   <div class="workplaceHeader-left">
     <div class="workplaceHeader-logo">
       <img 
-        src="/assets/work/tezos-logo.svg" 
+        src="/assets/work/tezos-logo.svg" width="42" height="42"
         alt="Tezos logo"
       />
     </div>
@@ -126,7 +126,7 @@ the bytecode format for Tezos.
   <div class="workplaceHeader-left">
     <div class="workplaceHeader-logo">
       <img 
-        src="/assets/work/lablua-logo.png" 
+        src="/assets/work/lablua-logo.png" width="42" height="42"
         alt="LabLua logo"
       />
     </div>

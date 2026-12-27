@@ -37,7 +37,7 @@ and a graphical programming interface called "Triggers".
   src="/assets/img/about/warcraft-3-world-editor.jpg"
   alt="A screenshot of WC3's World Editor (from Wikipedia)"
   class="image"
-  width="500px"
+  width="960" height="519" style="width: 500px"
 />
 
 
@@ -73,7 +73,7 @@ To play retro games, I use SBC consoles like this one:
   src="/assets/img/about/anbernic-rg35xxh.jpeg"
   alt="The Anbernic RG35XHH – my handheld emulator console"
   class="image"
-  width="500px"
+  width="4032" height="2268" style="width: 500px"
 />
 
 

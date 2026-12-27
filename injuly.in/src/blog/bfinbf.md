@@ -25,7 +25,7 @@ this part.
 The Brainfuck programming language's syntax contains a total of 8 characters (yes, 8).
 Brainfuck models an imaginary machine, with an infinitely long memory tape.
 
-<img src="\assets\img\brainfuck\1.png"/>
+<img src="/assets/img/brainfuck/1.png" width="468" height="122"/>
 
 Each cell in this tape is a byte long and initially set to zero.
 We also have a data pointer, which I drew as an arrow below the tape. It points to the current data cell under inspection.
@@ -317,7 +317,7 @@ What we need to do is:
 
 So if `array` is `{1, 2, 3, 4}` at depth **D**, and the index **i** is `2`, the memory tape looks like this:
 
-<img src="\assets\img\brainfuck\2.png"/>
+<img src="/assets/img/brainfuck/2.png" width="478" height="192"/>
 
 The idea is:
 
@@ -331,7 +331,7 @@ The idea is:
 
 Here is a very artistic potrayal of the steps to explain it better:
 
-<img src="\assets\img\brainfuck\3.png"/>
+<img src="/assets/img/brainfuck/3.png" width="483" height="397"/>
 
 Modifying the value at an array's index is similar, using the index move the value **i** cells to the
 right, then copy the value at the stack's top to the value at depth **D** from here. Move the stack pointer
@@ -374,7 +374,7 @@ the flag tells us whether or not to execute the `else` block.
 
 So right after pushing the condition, this is what the memory tape looks like:
 
-<img src="\assets\img\brainfuck\4.png"/>
+<img src="/assets/img/brainfuck/4.png" width="468" height="122"/>
 
 And the generated brainfuck code looks somewhat like this:
 

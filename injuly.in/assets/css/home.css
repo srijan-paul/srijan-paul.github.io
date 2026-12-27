@@ -25,18 +25,71 @@
   color: var(--clr-primary);
 }
 
-h2 {
-  color: var(--clr-black);
-  letter-spacing: -0.02em;
-  margin-bottom: 10px;
+.social-links .lni {
+  flex: 0 0 1em;
+  height: 1em;
+  text-align: center;
+}
+
+ul.post-list {
+  padding: 0;
+  list-style: none;
+}
+
+ul.post-list > li {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  margin: 0;
+  padding: 13px 0;
+}
+
+.post-list > li + li {
+  border-top: 1px solid var(--slate-200);
 }
 
 .post-list a {
   color: var(--clr-black);
+  text-decoration: none;
+}
+
+/* Extend the title link across the row, including the date. */
+.post-list a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.post-list a:hover {
+  color: var(--clr-primary);
+  text-decoration: underline;
+}
+
+.post-list-date {
+  color: var(--slate-400);
+  white-space: nowrap;
 }
 
 @media (max-width: 540px) {
   .social-links {
     column-gap: 6vw;
+  }
+
+  ul.post-list > li {
+    flex-direction: column;
+    gap: 3px;
+    padding: 10px 0;
+  }
+}
+
+@media (max-width: 340px) {
+  .social-links {
+    column-gap: 14px;
+  }
+
+  .social-links a {
+    gap: 6px;
   }
 }

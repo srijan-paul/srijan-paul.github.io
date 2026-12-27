@@ -17,10 +17,11 @@
 
     <meta property="og:site_name" content="InJuly"></meta>
 
-		<link rel="preconnect" href="https://rsms.me/">
-		<link rel="stylesheet" href="https://rsms.me/inter/inter.css">
+		<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/inter-latin-wght-normal.woff2" crossorigin>
+		<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/bricolage-grotesque-latin-400-normal.woff2" crossorigin>
 
-    <link rel="stylesheet" href="/assets/css/common.css">
+    <link rel="stylesheet" href="/assets/css/common.css?v=2">
+    <script src="/assets/fonts/first-paint.js"></script>
     <link rel="stylesheet" href="/assets/css/post.css">
     <link rel="stylesheet" href="/assets/css/theme.css">
     
@@ -56,12 +57,12 @@
       <p>While browsing the LÖVE2D forums,
 I came across <a href="https://alexjgriffith.itch.io/potions">potions</a>: A game where you brew potions to save your cat.
 As soon as I booted the game, the reflections in the water surfaces caught my attention:</p>
-<p><img src="https://img.itch.zone/aW1nLzEzNDMwMjQ4LmdpZg==/original/P7lZvp.gif" alt="Water reflections in potions"></img></p>
+<img src="https://img.itch.zone/aW1nLzEzNDMwMjQ4LmdpZg==/original/P7lZvp.gif" width="958" height="220" alt="Water reflections in potions">
 <p>There are two noteworthy effects that sell the presence of water:
 real-time reflections of in-game objects close to the edges, and
 the wavy disorted appearance of the reflected image.</p>
 <p>I attempted a recreation of this effect, and ended up with this:</p>
-<p><img src="/assets/img/water-shader/final-water-reflection.gif" alt="My recreation of the water effect from Potions"></img></p>
+<img src="/assets/img/water-shader/final-water-reflection.gif" width="600" height="329" alt="My recreation of the water effect from Potions">
 <p>Here, I&#39;ll document the entire process of getting a reflection system up and running.
 I&#39;m using the Love game framework, and Lua as its scripting language (the original game is in <a href="https://fennel-lang.org/">Fennel</a>).</p>
 <p>If you only want to see the shader logic, skip to <a href="#reflection-effect-with-displacement-shaders">this section</a>.</p>
@@ -146,7 +147,7 @@ we can draw that canvas every frame instead and get away with just <code>draw</c
 <span id="10"><a href="#10" aria-hidden="true" tabindex="-1"></a>  <span class="va">love</span><span class="op">.</span><span class="va">graphics</span><span class="op">.</span>draw<span class="op">(</span><span class="va">ground_tiles</span><span class="op">)</span></span>
 <span id="11"><a href="#11" aria-hidden="true" tabindex="-1"></a><span class="kw">end</span></span></code></pre></div></code></pre>
 <p>If we launch what we have so far using the <code>love</code> command, it should look like this:</p>
-<p><img src="/assets/img/water-shader/all-ground-tiles.png" alt="Ground tiles"></img></p>
+<img src="/assets/img/water-shader/all-ground-tiles.png" width="1596" height="1250" alt="Ground tiles">
 <h2 id="adding-water">Adding Water</h2>
 <p>In a real game, bodies of water are either defined in a large table called tile-map,
 or generated procedurally. For a small demo, we can just store the bounds of our water-body in a table:</p>
@@ -168,11 +169,11 @@ or generated procedurally. For a small demo, we can just store the bounds of our
 <span id="9"><a href="#9" aria-hidden="true" tabindex="-1"></a><span class="va">+    end</span></span>
 <span id="10"><a href="#10" aria-hidden="true" tabindex="-1"></a>   end</span></code></pre></div></code></pre>
 <p>If we run our program now, we&#39;ll see a black void in the center of our map:</p>
-<p><img src="/assets/img/water-shader/waterless-void.png" alt="Water-less void"></img></p>
+<img src="/assets/img/water-shader/waterless-void.png" width="1602" height="1198" alt="Water-less void">
 <p>This happens because the <code>ground_tiles</code> canvas only draws a tile when there is a <code>TileGround</code>
 in the current grid cell.</p>
 <p>I wanted my water to be animated, so I drew a simple sprite with four frames:</p>
-<img src="/assets/img/water-shader/water-tile.gif" alt="Water tile sprite" width="200px" height="200px"></img>
+<img src="/assets/img/water-shader/water-tile.gif" alt="Water tile sprite" width="200" height="200"></img>
 <p>In the project directory, I have each frame saved as <code>assets/water-tile1.png</code>, <code>assets/water-tile2.png</code>, etc.</p>
 <p>To get this water on to the screen, we&#39;ll place use another canvas that is drawn <em>under</em> the ground canvas.
 The code for this animated canvas can be put into its own module:</p>
@@ -279,13 +280,13 @@ The reason for not doing this should become clear once we write the distortion s
 <span id="3"><a href="#3" aria-hidden="true" tabindex="-1"></a>  <span class="va">water_tiles</span><span class="op">:</span>update_water<span class="op">(</span><span class="va">dt</span><span class="op">)</span></span>
 <span id="4"><a href="#4" aria-hidden="true" tabindex="-1"></a><span class="kw">end</span></span></code></pre></div></code></pre>
 <p>Now, the void in our map should be filled with animated water:</p>
-<p><img src="/assets/img/water-shader/bland-water.gif" alt="Animated water"></img></p>
+<img src="/assets/img/water-shader/bland-water.gif" width="600" height="330" alt="Animated water">
 <p>The borders of our water body look too straight and unnatural right now, and there is no sense of depth.
 We can fix that by drawing borders on top any water tile that is adjacent to a ground tile.</p>
 <p>For that, we need to draw some sprites for each border-type (left/right/top-left/top-right), and render them on top of the right tiles.
 <a href="https://github.com/srijan-paul/shader-blog/blob/e3aa7be34abbaf1512004987edbaf2232d23ee1e/main.lua#L72">The code</a> for this is boring, and not the point of this post, so I will not explain it here.</p>
 <p>After adding borders, the water should look like this:</p>
-<p><img src="/assets/img/water-shader/water-with-border.gif" alt="Water body with borders"></img></p>
+<img src="/assets/img/water-shader/water-with-border.gif" width="600" height="330" alt="Water body with borders">
 <h2 id="drawing-reflections">Drawing reflections</h2>
 <p>We could, if we wanted to, have an isometric pixel-art game and do fancy ray-tracing to show reflections.
 However, there is a much simpler trick used by many games before ray-tracing was feasible –
@@ -361,7 +362,7 @@ and another to draw its reflection.</p>
 <span id="5"><a href="#5" aria-hidden="true" tabindex="-1"></a><span class="va">+ tree.sprite:draw_reflection(tree.x, tree.y)</span></span>
 <span id="6"><a href="#6" aria-hidden="true" tabindex="-1"></a>end</span></code></pre></div></code></pre>
 <p>Launching the game again, we see:</p>
-<p><img src="/assets/img/water-shader/incorrect-reflection.png" alt="Incorrect reflection"></img></p>
+<img src="/assets/img/water-shader/incorrect-reflection.png" width="584" height="392" alt="Incorrect reflection">
 <p>Hmm, there&#39;s something wrong with the reflection.
 Try looking closer, and you&#39;ll notice that the reflection is drawn <em>over</em> the ground,
 as if it were above the lake.</p>
@@ -376,7 +377,7 @@ This way, tiles from the ground canvas will hide parts of the reflection image:<
 <span id="6"><a href="#6" aria-hidden="true" tabindex="-1"></a><span class="st">-  tree.sprite:draw_reflection(tree.x, tree.y)</span></span>
 <span id="7"><a href="#7" aria-hidden="true" tabindex="-1"></a> end</span></code></pre></div></code></pre>
 <p>With that change, the reflection at least looks somewhat believable:</p>
-<p><img src="/assets/img/water-shader/reflection-no-shader.gif" alt="Correct reflection"></img></p>
+<img src="/assets/img/water-shader/reflection-no-shader.gif" width="600" height="329" alt="Correct reflection">
 <p>And yet, it doesn&#39;t look very convincing.
 For one, the color of the reflection is exactly the same as that of the object.
 The surface of a lake isn&#39;t fully reflective, and will absorb more of red/green than blue.
@@ -426,10 +427,10 @@ We then add <code>0.2</code> to the blue channel of the pixel and return  it.</p
 <span id="7"><a href="#7" aria-hidden="true" tabindex="-1"></a>  tree.sprite:draw(tree.x, tree.y)</span>
 <span id="8"><a href="#8" aria-hidden="true" tabindex="-1"></a>end</span></code></pre></div></code></pre>
 <p>Now, our reflections have a blue tint:</p>
-<p><img src="/assets/img/water-shader/reflection-blue-tint.gif" alt="Reflection with a blue tint"></img></p>
+<img src="/assets/img/water-shader/reflection-blue-tint.gif" width="600" height="329" alt="Reflection with a blue tint">
 <p>We also want the reflected image to twist and distort as if there are waves underneath.
 The final reflection should look like this:</p>
-<p><img src="/assets/img/water-shader/final-water-reflection.gif" alt="Final result"></img></p>
+<img src="/assets/img/water-shader/final-water-reflection.gif" width="600" height="329" alt="Final result">
 <p>This effect can be realized with one simple trick – for every <code>(X, Y)</code> coordinate in the image,
 instead of drawing the the pixel at <code>(X, Y)</code>, draw the pixel at <code>(X + dx, Y + dy)</code>.
 Tweaking the values of <code>dx</code> and <code>dy</code> will lead us to various kinds of displacements.</p>
@@ -492,12 +493,12 @@ The updated shader is:</p>
 <span id="10"><a href="#10" aria-hidden="true" tabindex="-1"></a>  love.graphics.setShader(reflection_shader)</span>
 <span id="11"><a href="#11" aria-hidden="true" tabindex="-1"></a>... </span></code></pre></div></code></pre>
 <p>With that change, the reflection looks a lot more natural:</p>
-<p><img src="/assets/img/water-shader/final-water-reflection.gif" alt="Reflection with displacement"></img></p>
+<img src="/assets/img/water-shader/final-water-reflection.gif" width="600" height="329" alt="Reflection with displacement">
 <p>I&#39;m happy with this re-creation, so I&#39;ll stop here.
 The only thing that is probably missing is the shadow around the edges of the lake.
 That can also be achieved by adding drawing some borders on top of water tiles near the edges,
 and then applying the same shader with different parameters:</p>
-<p><img src="/assets/img/water-shader/water-shadows.png" alt="Shadows around the water body"></img></p>
+<img src="/assets/img/water-shader/water-shadows.png" width="1214" height="716" alt="Shadows around the water body">
 <h2 id="backmatter">Backmatter</h2>
 <p>I recently found out about <a href="https://alexjgriffith.itch.io/potions/devlog/588358/the-one-where-water-is-made">this write-up</a> by Alex Griffith – author of Potions.
 Interestingly, their approach to the shader was very different from the one I took.

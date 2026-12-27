@@ -17,10 +17,11 @@
 
     <meta property="og:site_name" content="InJuly"></meta>
 
-		<link rel="preconnect" href="https://rsms.me/">
-		<link rel="stylesheet" href="https://rsms.me/inter/inter.css">
+		<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/inter-latin-wght-normal.woff2" crossorigin>
+		<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/bricolage-grotesque-latin-400-normal.woff2" crossorigin>
 
-    <link rel="stylesheet" href="/assets/css/common.css">
+    <link rel="stylesheet" href="/assets/css/common.css?v=2">
+    <script src="/assets/fonts/first-paint.js"></script>
     <link rel="stylesheet" href="/assets/css/post.css">
     <link rel="stylesheet" href="/assets/css/theme.css">
     
@@ -64,7 +65,7 @@ interepreter for brainfuck in our new language, compile it and have a brainfuck 
 this part.</p>
 <p>The Brainfuck programming language&#39;s syntax contains a total of 8 characters (yes, 8).
 Brainfuck models an imaginary machine, with an infinitely long memory tape.</p>
-<img src="\assets\img\brainfuck\1.png"></img>
+<img src="/assets/img/brainfuck/1.png" width="468" height="122"></img>
 <p>Each cell in this tape is a byte long and initially set to zero.
 We also have a data pointer, which I drew as an arrow below the tape. It points to the current data cell under inspection.
 The programmer moves this data pointer around in the tape, incrementing and decrementing the values in the cells.</p>
@@ -296,7 +297,7 @@ the value to the stack&#39;s top.
 </li>
 </ul>
 <p>So if <code>array</code> is <code>{1, 2, 3, 4}</code> at depth <strong>D</strong>, and the index <strong>i</strong> is <code>2</code>, the memory tape looks like this:</p>
-<img src="\assets\img\brainfuck\2.png"></img>
+<img src="/assets/img/brainfuck/2.png" width="478" height="192"></img>
 <p>The idea is:</p>
 <ol>
 <li>Move the pointer to the right by one cell and leave behind a <code>0</code> to mark the current stack top.
@@ -314,7 +315,7 @@ the value at index <strong>i</strong> to the current stack pointer.
 </li>
 </ol>
 <p>Here is a very artistic potrayal of the steps to explain it better:</p>
-<img src="\assets\img\brainfuck\3.png"></img>
+<img src="/assets/img/brainfuck/3.png" width="483" height="397"></img>
 <p>Modifying the value at an array&#39;s index is similar, using the index move the value <strong>i</strong> cells to the
 right, then copy the value at the stack&#39;s top to the value at depth <strong>D</strong> from here. Move the stack pointer
 back just like we did before and we&#39;re done.</p>
@@ -353,7 +354,7 @@ body of an if-statement is a block statement, which has a stack effect of 0.
 </li>
 </ol>
 <p>So right after pushing the condition, this is what the memory tape looks like:</p>
-<img src="\assets\img\brainfuck\4.png"></img>
+<img src="/assets/img/brainfuck/4.png" width="468" height="122"></img>
 <p>And the generated brainfuck code looks somewhat like this:</p>
 <code class="language-py"><div class="sourceCode"><pre class="sourceCode"><code class="sourceCode"><span id="1"><a href="#1" aria-hidden="true" tabindex="-1"></a><span class="co">#code to put the condition on stack goes here</span></span>
 <span id="2"><a href="#2" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;</span> <span class="op">+</span> <span class="op">&lt;</span>  <span class="co">#put a 1 bit flag on the stack and go back to the condition</span></span>

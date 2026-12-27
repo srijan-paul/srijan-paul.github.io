@@ -10,7 +10,7 @@ While browsing the LÖVE2D forums,
 I came across [potions](https://alexjgriffith.itch.io/potions): A game where you brew potions to save your cat.
 As soon as I booted the game, the reflections in the water surfaces caught my attention:
 
-![Water reflections in potions](https://img.itch.zone/aW1nLzEzNDMwMjQ4LmdpZg==/original/P7lZvp.gif)
+<img src="https://img.itch.zone/aW1nLzEzNDMwMjQ4LmdpZg==/original/P7lZvp.gif" width="958" height="220" alt="Water reflections in potions">
 
 There are two noteworthy effects that sell the presence of water:
 real-time reflections of in-game objects close to the edges, and
@@ -18,7 +18,7 @@ the wavy disorted appearance of the reflected image.
 
 I attempted a recreation of this effect, and ended up with this:
 
-![My recreation of the water effect from Potions](/assets/img/water-shader/final-water-reflection.gif)
+<img src="/assets/img/water-shader/final-water-reflection.gif" width="600" height="329" alt="My recreation of the water effect from Potions">
 
 Here, I'll document the entire process of getting a reflection system up and running.
 I'm using the Love game framework, and Lua as its scripting language (the original game is in [Fennel](https://fennel-lang.org/)).
@@ -133,7 +133,7 @@ end
 
 If we launch what we have so far using the `love` command, it should look like this:
 
-![Ground tiles](/assets/img/water-shader/all-ground-tiles.png)
+<img src="/assets/img/water-shader/all-ground-tiles.png" width="1596" height="1250" alt="Ground tiles">
 
 ## Adding Water
 
@@ -166,14 +166,14 @@ Then, modify the existing grid-generation code to account for water-tiles:
 
 If we run our program now, we'll see a black void in the center of our map: 
 
-![Water-less void](/assets/img/water-shader/waterless-void.png)
+<img src="/assets/img/water-shader/waterless-void.png" width="1602" height="1198" alt="Water-less void">
 
 This happens because the `ground_tiles` canvas only draws a tile when there is a `TileGround`
 in the current grid cell.
 
 I wanted my water to be animated, so I drew a simple sprite with four frames:
 
-<img src="/assets/img/water-shader/water-tile.gif" alt="Water tile sprite" width="200px" height="200px" />
+<img src="/assets/img/water-shader/water-tile.gif" alt="Water tile sprite" width="200" height="200" />
 
 In the project directory, I have each frame saved as `assets/water-tile1.png`, `assets/water-tile2.png`, etc.
 
@@ -307,7 +307,7 @@ end
 
 Now, the void in our map should be filled with animated water:
 
-![Animated water](/assets/img/water-shader/bland-water.gif)
+<img src="/assets/img/water-shader/bland-water.gif" width="600" height="330" alt="Animated water">
 
 The borders of our water body look too straight and unnatural right now, and there is no sense of depth.
 We can fix that by drawing borders on top any water tile that is adjacent to a ground tile.
@@ -317,7 +317,7 @@ For that, we need to draw some sprites for each border-type (left/right/top-left
 
 After adding borders, the water should look like this:
 
-![Water body with borders](/assets/img/water-shader/water-with-border.gif)
+<img src="/assets/img/water-shader/water-with-border.gif" width="600" height="330" alt="Water body with borders">
 
 ## Drawing reflections
 
@@ -417,7 +417,7 @@ end
 
 Launching the game again, we see:
 
-![Incorrect reflection](/assets/img/water-shader/incorrect-reflection.png)
+<img src="/assets/img/water-shader/incorrect-reflection.png" width="584" height="392" alt="Incorrect reflection">
 
 Hmm, there's something wrong with the reflection.
 Try looking closer, and you'll notice that the reflection is drawn *over* the ground,
@@ -439,7 +439,7 @@ This way, tiles from the ground canvas will hide parts of the reflection image:
 
 With that change, the reflection at least looks somewhat believable:
 
-![Correct reflection](/assets/img/water-shader/reflection-no-shader.gif)
+<img src="/assets/img/water-shader/reflection-no-shader.gif" width="600" height="329" alt="Correct reflection">
 
 And yet, it doesn't look very convincing.
 For one, the color of the reflection is exactly the same as that of the object.
@@ -502,12 +502,12 @@ end
 
 Now, our reflections have a blue tint:
 
-![Reflection with a blue tint](/assets/img/water-shader/reflection-blue-tint.gif)
+<img src="/assets/img/water-shader/reflection-blue-tint.gif" width="600" height="329" alt="Reflection with a blue tint">
 
 We also want the reflected image to twist and distort as if there are waves underneath.
 The final reflection should look like this:
 
-![Final result](/assets/img/water-shader/final-water-reflection.gif)
+<img src="/assets/img/water-shader/final-water-reflection.gif" width="600" height="329" alt="Final result">
 
 This effect can be realized with one simple trick – for every `(X, Y)` coordinate in the image,
 instead of drawing the the pixel at `(X, Y)`, draw the pixel at `(X + dx, Y + dy)`.
@@ -590,14 +590,14 @@ function love.draw()
 
 With that change, the reflection looks a lot more natural:
 
-![Reflection with displacement](/assets/img/water-shader/final-water-reflection.gif)
+<img src="/assets/img/water-shader/final-water-reflection.gif" width="600" height="329" alt="Reflection with displacement">
 
 I'm happy with this re-creation, so I'll stop here.
 The only thing that is probably missing is the shadow around the edges of the lake.
 That can also be achieved by adding drawing some borders on top of water tiles near the edges,
 and then applying the same shader with different parameters:
 
-![Shadows around the water body](/assets/img/water-shader/water-shadows.png)
+<img src="/assets/img/water-shader/water-shadows.png" width="1214" height="716" alt="Shadows around the water body">
 
 ## Backmatter
 

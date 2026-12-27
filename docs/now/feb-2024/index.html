@@ -6,10 +6,11 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <link rel="preconnect" href="https://rsms.me/">
-    <link rel="stylesheet" href="https://rsms.me/inter/inter.css">
+    <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/inter-latin-wght-normal.woff2" crossorigin>
+    <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/bricolage-grotesque-latin-400-normal.woff2" crossorigin>
 
-    <link rel="stylesheet" href="/assets/css/common.css">
+    <link rel="stylesheet" href="/assets/css/common.css?v=2">
+    <script src="/assets/fonts/first-paint.js"></script>
     <link rel="stylesheet" href="/assets/css/theme.css">
     <link rel="stylesheet" href="/assets/css/post.css">
 
@@ -41,7 +42,7 @@ and reading the two RFCs that standardized the DNS for today&#39;s internet.</p>
 <p>Unable make significant progress on my <a href="https://github.com/srijan-paul/nez">NES emulator</a>,
 I just added two more mappers and made some small bug fixes.
 Nez now supports MMC1 and UnROM, enabling classics like Contra, Castlevania, Zelda, etc. :</p>
-<p><img src="/assets/img/feb-29-2024/contra-ss.webp" alt="Contra running on my emulator!"></img></p>
+<img src="/assets/img/feb-29-2024/contra-ss.webp" width="400" height="397" alt="Contra running on my emulator!">
 <p>My <a href="https://github.com/srijan-paul/bark">static site generator</a>, however, underwent a complete re-write. <br>
 In the coming week, I plan to release it as a hackage library, and move some features from runtime JavaScript to build-time Haskell.</p>
 <p>I also managed to set some time aside and apply a fresh coat of paint to this site.

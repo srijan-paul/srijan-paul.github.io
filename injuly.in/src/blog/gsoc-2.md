@@ -66,7 +66,7 @@ At this point, I saw two drastically different choices in front of me:
 Knowing myself, I would have taken the first route.
 Fortunately however, this was around the time someone on discord had shown me this xkcd:
 
-![XKCD](https://imgs.xkcd.com/comics/standards_2x.png)
+<img src="https://imgs.xkcd.com/comics/standards_2x.png" width="1000" height="567" alt="XKCD">
 
 So I decided against taking the blame for a 15th standard and started looking for tools that I could contribute to.
 My first instinctive choice was to go with Teal or [TS2Lua](https://typescripttolua.github.io/).
@@ -226,7 +226,7 @@ static int make_counter(lua_State* L) {
 
 Here is a very neat diagram from [this](http://citeseerx.ist.psu.edu/viewdoc/summary?doi=10.1.1.87.7741) paper that my mentor, Hugo posted in the issue:
 
-![code-for-closure](https://user-images.githubusercontent.com/1452192/108609751-d6ca0680-73ae-11eb-83a6-568aa5e6fe14.png)
+<img src="https://user-images.githubusercontent.com/1452192/108609751-d6ca0680-73ae-11eb-83a6-568aa5e6fe14.png" width="773" height="557" alt="code-for-closure">
 
 And if you find closures interesting, [this](https://sci-hub.se/10.1145/2661103.2661106) was a great read for me personally :D
 

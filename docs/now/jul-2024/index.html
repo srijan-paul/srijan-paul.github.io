@@ -6,10 +6,11 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <link rel="preconnect" href="https://rsms.me/">
-    <link rel="stylesheet" href="https://rsms.me/inter/inter.css">
+    <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/inter-latin-wght-normal.woff2" crossorigin>
+    <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/bricolage-grotesque-latin-400-normal.woff2" crossorigin>
 
-    <link rel="stylesheet" href="/assets/css/common.css">
+    <link rel="stylesheet" href="/assets/css/common.css?v=2">
+    <script src="/assets/fonts/first-paint.js"></script>
     <link rel="stylesheet" href="/assets/css/theme.css">
     <link rel="stylesheet" href="/assets/css/post.css">
 
@@ -43,7 +44,7 @@ one is finished.</p>
 <p>Here&#39;s the two projects I last drew from the pile:</p>
 <h2 id="projects">Projects</h2>
 <h3 id="nez--nes-emulator"><a href="https://github.com/srijan-paul/nez">nez</a> – NES Emulator</h3>
-<p><img src="/assets/img/jul-2024/fceux_nez_comparison_1200.png" alt="FCEUX (top) and nez (bottom)"></img></p>
+<img src="/assets/img/jul-2024/fceux_nez_comparison_1200.png" width="1200" height="658" alt="FCEUX (top) and nez (bottom)">
 <p>Nez can now run games like Final Fantasy 2, Journey to Silius, and Robocop 3.
 The emulator is also more accurate than before,
 passing more PPU test ROMs than <a href="https://fceux.com/web/home.html">FCEUX</a>, as pictured above.</p>
@@ -80,7 +81,7 @@ As an example, take this little program:</p>
 <span id="10"><a href="#10" aria-hidden="true" tabindex="-1"></a><span class="co"># perform stack analysis for this call expression</span></span>
 <span id="11"><a href="#11" aria-hidden="true" tabindex="-1"></a>main()</span></code></pre></div></code></pre>
 <p>For this Python snippet, the analyzer emits a graph like this:</p>
-<img src="/assets/img/jul-2024/d2_graph_gcd.png" width="200">
+<img src="/assets/img/jul-2024/d2_graph_gcd.png" width="385" height="648" style="width: 200px">
 <p>Not so impressive when you run it for a trivial program,
 but this tool proves to be very useful when scanning vulnerable code.</p>
 <h2 id="other">Other</h2>

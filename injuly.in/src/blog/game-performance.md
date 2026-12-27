@@ -11,7 +11,7 @@ title: "Why are AAA games made for non-existent hardware?"
 
 <div class="note" style="float: left; width: 100%; margin-bottom: 20px;">
      <img
-         src="/assets/img/oshiro-serious.png" width="100px"
+         src="/assets/img/oshiro-serious.png" width="526" height="522"
          class="self-image"
          style="float: left;"
      />
