@@ -5,17 +5,52 @@ template: work
 # Work
 
 This is a publicly available record of my work with some personal commentary and highlights.
-Most of my career has been spent working on **compilers** and
-**web servers**; but I've have also made a good number of production UIs.
 
-Day jobs notwithstanding, I've studied and built numerous things on the side
-—systems programming, copious amounts of Zig and Haskell, game-development, blah blah—
-but those records are tucked away in [my blog](/blog).
+Day jobs notwithstanding, I've studied and built numerous things on the side—systems programming, FP, games, compilers, blah blah—
+and some of these you can find on [my blog](/blog).
 
-This page only includes projects and tools that I've worked
-on *professionally*.
+This page only includes projects and companies that I've worked on *professionally*.
 i.e, no FOSS work and personal projects.
-Those can be found on my GitHub, and elsewhere on this site.
+
+<div class="workplaceHeader">
+  <div class="workplaceHeader-left">
+    <div class="workplaceHeader-logo">
+      <img
+        src="/assets/work/pre6-logo.svg"
+        alt="Pre6 logo"
+      />
+    </div>
+  </div>
+
+  <div class="workplaceHeader-right">
+    <h2>Pre6</h2>
+    <div class="workplaceHeader-designation">
+        Early Engineer, a bit of everything
+    </div>
+    <em class="workplaceHeader-duration">
+        May 2025 - Present 
+    </em>
+  </div>
+</div>
+
+Pre6 is a Manufacturing AI startup.
+We build AI models and systems that understand engineering design.
+These make factories use fewer resources, run faster, and have better quality control.
+
+I joined as the fourth addition to our team, then designed and built our first public product: [lens](https://pre6.ai/lens).
+I now work on the design and architecture of the broader Pre6 Platform.
+
+This involves: **Product design, Machine Learning, Computational Geometry, Training+Inference,
+and general systems design**.
+
+Manufacturing is vast, so I'll leave out any industry-specific jargon.
+Broadly, I've worked (so far) on:
+
+- **AI Models**: Designed, trained, and served home-grown models from scratch.
+  These beat prior state-of-the-art on processing engineering designs by a significant margin.
+- **Manufacturing**: Visited factories to prototype and integrate our platform with existing manufacturing systems. 
+- **Product**: Built and shipped Lens (a quality control system) and the pre6 app.
+- **Market**: Onboarded our first few (non-beta) customers, before our sales pipeline was defined.
 
 <div class="workplaceHeader">
   <div class="workplaceHeader-left">
@@ -30,19 +65,16 @@ Those can be found on my GitHub, and elsewhere on this site.
   <div class="workplaceHeader-right">
     <h2>DeepSource</h2>
     <div class="workplaceHeader-designation">
-      Software Engineer I -> II
+        Language Engineer
     </div>
     <em class="workplaceHeader-duration">
-      October 2021 – Present
+      October 2021 – January 2025 
     </em>
   </div>
 </div>
 
-***Tools**: Golang (for compiler tooling), TypeScript, PureScript, SolidJS, Bun, SQLite, gRPC.*
-
 A YC backed code health monitoring platform.
-During my time here, I've worked across the board on several projects
-and used numerous tools.
+During my time here, I've worked across the board on several projects.
 It's hard to summarize all the work in a few bullet points.
 Even still, here's what I consider to be my most impactful work:
 
@@ -79,12 +111,9 @@ Even still, here's what I consider to be my most impactful work:
   </div>
 </div>
 
-***Tools**: Haskell, SmartPy, TypeScript, React, NodeJS, Express, RabbitMQ.* 
-
-Tezos is a well-known blockchain network.
-I'm not particularly psyched about blockchain/crypto-currency, though.
-In fact, my work here was more grounded in algorithms, programming
-language runtimes, and web services.
+Tezos is a well-known blockchain network (perhaps not *that* well-known if I have to spell it out).
+Work involved formal verification, smart contracts, programming language runtimes,
+and web services.
 
 - Using Haskell, I prototyped a formal verification tool for [Michelson](https://www.michelson.org/) – 
 the bytecode format for Tezos.
@@ -115,8 +144,6 @@ the bytecode format for Tezos.
 </div>
 
 
-
-***Tools**: C, Lua, and Python (for benchmark and codegen scripts, etc).* 
 
 A Brazilian research lab that works on the Lua
 programming language and its ecosystem.

@@ -18,6 +18,7 @@ executable site
     main-is:          Main.hs
 
     ghc-options:
+      -threaded
       -Wall
       -fwarn-duplicate-exports
       -fwarn-incomplete-patterns
