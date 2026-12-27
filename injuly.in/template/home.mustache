@@ -12,7 +12,8 @@
 
     <link rel="stylesheet" href="https://cdn.lineicons.com/4.0/lineicons.css" />
     <link rel="stylesheet" href="/assets/css/common.css">
-    <link rel="stylesheet" href="/assets/css/home.css">
+    <link rel="stylesheet" href="/assets/css/blog.css">
+    <link rel="stylesheet" href="/assets/css/home.css?v=5">
     <link rel="stylesheet" href="/assets/css/subscribe.css">
     <title>InJuly – Home</title>
 </head>
@@ -22,7 +23,7 @@
         {{! The navbar }}
         <div class="nav-container">
             <nav>
-                <a href="/" class="nav-link active-nav-link">index</a>
+                <a href="/" class="nav-link active-nav-link">home</a>
                 <a href="/about/" class="nav-link">about</a>
                 <a href="/blog/" class="nav-link">blog</a>
                 <a href="/work/" class="nav-link">work</a>
@@ -32,35 +33,21 @@
 
         {{&content}}
 
-        <h2> Most viewed posts </h2>
-
-        <div class="popular-posts">
-            <a href="/blog/fourier-series/">
-                <div>
-                    <div class="title">An interactive guide to the fourier series</div>
-                    <div class="date">Oct 2023</div>
-                </div>
-            </a>
-
-            <hr />
-
-            <a href="/blog/napkin-inference-cost/">
-                <div>
-                    <div class="title">Inference cost at scale with napkin math</div>
-                    <div class="date">Jun 2026</div>
-                </div>
-            </a>
-
-            <hr />
-
-            <a href="/blog/jit-01/">
-                <div>
-                    <div class="title">JIT Compilers from scratch</div>
-                    <div class="date">Oct 2026</div>
-                </div>
-            </a>
-        </div>
-
+        <h2>Most viewed posts</h2>
+        <ul class="post-list">
+            <li>
+                <a href="/blog/fourier-series/">An interactive guide to Fourier series</a>
+                <time class="post-list-date" datetime="2022-10">Oct 2022</time>
+            </li>
+            <li>
+                <a href="/blog/napkin-inference-cost/">Inference cost at scale with napkin math</a>
+                <time class="post-list-date" datetime="2026-06">Jun 2026</time>
+            </li>
+            <li>
+                <a href="/blog/jit-01/">JIT compiler from scratch, part 1</a>
+                <time class="post-list-date" datetime="2024-10">Oct 2024</time>
+            </li>
+        </ul>
 
         <!--Email notification system-->
 

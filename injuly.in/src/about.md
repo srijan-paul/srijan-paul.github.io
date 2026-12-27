@@ -108,7 +108,6 @@ During my gamedev days, I also used to tinker with pixel art and typography.
 
 This website is compiled with <a href="https://github.com/srijan-paul/bark" target="_blank">bark</a> – my own static site generator.
 There are no trackers, and all analytics are privacy friendly (courtesy of [GoatCounter](https://www.goatcounter.com)).
-The comments on my blog posts are powered by [giscus](https://giscus.app).
 
 Hosted on GitHub pages.
 

@@ -6,8 +6,7 @@ template: now
 # Dec, 2026
 
 Took a week off after what feels like forever.
-
-At Pre6, I'm starting to see great adoption for the product I created when I joined the company, which feels great.
+At pre6, I'm seeing great adoption for the product I built when I started here, which feels great.
 I'm still working with factories to improve their metrology, and optimize the manufacturing lifecycle.
 
 

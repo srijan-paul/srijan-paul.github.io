@@ -187,11 +187,25 @@ blockquote p {
 /* fourier series */
 .fourier-canvas-pair {
 	display: flex;
-	flex-direction: row;
+	justify-content: center;
+	align-items: center;
 	gap: 2rem;
 }
 
-.fourier-canvas-pair>canvas {
-	width: 350px;
-	height: 350px;
+.center canvas {
+	flex: none;
+	max-width: 100%;
+	aspect-ratio: 1;
+	height: auto !important; /* Pts sets inline pixel dimensions. */
+}
+
+.center input[type="range"] {
+	max-width: 100%;
+}
+
+/* Two 350px canvases, their gap, and the page gutters. */
+@media (max-width: 772px) {
+	.fourier-canvas-pair {
+		flex-direction: column;
+	}
 }

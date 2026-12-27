@@ -2,7 +2,7 @@
 template: home
 ---
 
-# Srijan Paul 
+# Srijan Paul
 
 I work in **manufacturing**, **AI model design/training/inference**,
 and **products used in factories around the world**.
@@ -16,29 +16,14 @@ My last open-source work is [a high performance JS toolchain](/blog/announcing-j
 If you fancy a longer introduction, try the [about](/about) page.
 For a monthly log of my goings-on, check the [now](/now) page.
 
-<p class="buttons">
-    <a class="button button-github" 
-       href="https://github.com/srijan-paul" 
-       target="_blank">
-        <i class="lni lni-github"></i>
-        <span>Code</span>
+<p class="social-links">
+    <a href="https://github.com/srijan-paul" target="_blank">
+        <i class="lni lni-github" aria-hidden="true"></i> GitHub
     </a>
-    <!-- <a -->
-    <!--   class="button" -->
-    <!--   href="/resume.pdf" -->
-    <!--   target="_blank" > -->
-    <!--     <i class="lni lni-empty-file"></i> -->
-    <!--     <span>Resume</span> -->
-    <!-- </a> -->
-    <a class="button button-rss" href="/rss.xml" target="_blank">
-        <i class="lni lni-rss-feed"></i>
-        <span>RSS Feed</span>
+    <a href="/rss.xml" target="_blank">
+        <i class="lni lni-rss-feed" aria-hidden="true"></i> RSS Feed
     </a>
-    <a class="button button-twitter" 
-       href="https://twitter.com/ptrCast"
-       target="_blank">
-        <i class="lni lni-twitter"></i>
-        <span>Twitter</span>
+    <a href="https://twitter.com/ptrCast" target="_blank">
+        <i class="lni lni-twitter" aria-hidden="true"></i> Twitter
     </a>
 </p>
-
